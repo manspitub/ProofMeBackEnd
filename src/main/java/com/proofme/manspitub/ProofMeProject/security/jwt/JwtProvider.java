@@ -91,7 +91,7 @@ public class JwtProvider {
 	public UsernamePasswordAuthenticationToken getAuthentication(String token) {
 
 		Claims claims = Jwts.parser().verifyWith(Keys.hmacShaKeyFor(jwtSecret.getBytes())).build()
-				.parseSignedClaims(token.substring(7)).getPayload();
+				.parseSignedClaims(token).getPayload();
 
 		String username = claims.getSubject();
 		String role = claims.get("role", String.class); // Extrae el rol correctamente
