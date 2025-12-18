@@ -128,35 +128,24 @@ public class AuthenticationController {
 	@PostMapping("/google-login")
 	public ResponseEntity<ApiResponse<JwtUserResponse>> googleLogin(@RequestBody TokenRequest request) {
 
-	    // Obtener datos del usuario desde Google por access_token
-	    OAuth2User oauth2User = oAuth2UserService.loadUserFromAccessToken(request.token);
+		// Obtener datos del usuario desde Google por access_token
+		OAuth2User oauth2User = oAuth2UserService.loadUserFromAccessToken(request.token);
 
-	    Optional<User> userOpt = userRepository.findFirstByEmail(oauth2User.getAttribute("email"));
-	    if (userOpt.isEmpty()) {
-	        throw new RuntimeException("Usuario no encontrado");
-	    }
-	    User user = userOpt.get();
+		Optional<User> userOpt = userRepository.findFirstByEmail(oauth2User.getAttribute("email"));
+		if (userOpt.isEmpty()) {
+			throw new RuntimeException("Usuario no encontrado");
+		}
+		User user = userOpt.get();
 
-	    // Crear Authentication manual para generar JWT
-	    Authentication auth = new UsernamePasswordAuthenticationToken(
-	            user,
-	            null,
-	            oauth2User.getAuthorities()
-	    );
+		// Crear Authentication manual para generar JWT
+		Authentication auth = new UsernamePasswordAuthenticationToken(user, null, oauth2User.getAuthorities());
 
-	    // Generar JWT
-	    String jwt = jwtProvider.generateToken(auth);
+		// Generar JWT
+		String jwt = jwtProvider.generateToken(auth);
 
+		JwtUserResponse response = convertUserClientToJwtUserResponse(user, jwt);
 
-
-
-	    JwtUserResponse response = convertUserClientToJwtUserResponse(user, jwt);
-
-	    return ResponseEntity.ok(
-	            new ApiResponse<>("Success", "Login correcto", response)
-	    );
+		return ResponseEntity.ok(new ApiResponse<>("Success", "Login correcto", response));
 	}
-
-
 
 }

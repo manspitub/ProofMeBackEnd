@@ -1,11 +1,13 @@
 package com.proofme.manspitub.ProofMeProject.model;
 
+import java.time.LocalTime;
 import java.util.Date;
 import java.util.List;
 
 import com.proofme.manspitub.ProofMeProject.enums.HabitFrequency;
 import com.proofme.manspitub.ProofMeProject.enums.HabitStatus;
 import com.proofme.manspitub.ProofMeProject.enums.HabitType;
+import com.proofme.manspitub.ProofMeProject.validation.EnumValidator;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -65,6 +67,13 @@ public class Habit {
 	@Column(nullable = false, name = "tipo")
 	private HabitType type;
 
+	@Column(nullable = false, updatable = false, name = "activar_recordatorios")
+	@NotNull(message = "Debes indicar si activar recordatorios")
+	private Boolean remindersEnabled;
+
+	@Column(nullable = true, updatable = false, name = "fecha_recordatorio")
+	private LocalTime reminderTime;
+
 	@OneToMany(mappedBy = "habit", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
 	private List<Relapse> relapses;
 
@@ -76,6 +85,8 @@ public class Habit {
 	// ------------------------------
 
 	public Habit() {
+		this.createdAt = new Date();
+		this.status = HabitStatus.ACTIVE; // Al crear un habito se pondrá como activo
 	}
 
 	public Habit(User user, String name, String description, HabitFrequency frequency, HabitStatus status,
@@ -165,6 +176,29 @@ public class Habit {
 	public void setSupporters(List<SupporterAssignment> supporters) {
 		this.supporters = supporters;
 	}
-	
-	
+
+	public Boolean getRemindersEnabled() {
+		return remindersEnabled;
+	}
+
+	public void setRemindersEnabled(Boolean remindersEnabled) {
+		this.remindersEnabled = remindersEnabled;
+	}
+
+	public LocalTime getReminderTime() {
+		return reminderTime;
+	}
+
+	public void setReminderTime(LocalTime reminderTime) {
+		this.reminderTime = reminderTime;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public void setCreatedAt(Date createdAt) {
+		this.createdAt = createdAt;
+	}
+
 }

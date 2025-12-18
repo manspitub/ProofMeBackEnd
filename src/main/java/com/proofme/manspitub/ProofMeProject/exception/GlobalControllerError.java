@@ -1,6 +1,9 @@
 package com.proofme.manspitub.ProofMeProject.exception;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -11,9 +14,12 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.mail.MailAuthenticationException;
 import org.springframework.mail.MailParseException;
 import org.springframework.mail.MailSendException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.NoHandlerFoundException;
@@ -147,7 +153,6 @@ public class GlobalControllerError {
 		return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(apiError);
 	}
 
-
 	// Excepción lanzada cuando la ruta solicitada no existe
 	@ExceptionHandler(NoHandlerFoundException.class)
 	public ResponseEntity<ApiError> handleNoHandlerFoundException(
@@ -197,6 +202,46 @@ public class GlobalControllerError {
 		ApiError apiError = new ApiError(HttpStatus.BAD_REQUEST, LocalDateTime.now(), e.getMessage());
 
 		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(apiError);
+	}
+
+	// Manejo de errores de configuración de hábitos
+	@ExceptionHandler(InvalidHabitConfigurationException.class)
+	public ResponseEntity<ApiError> handleInvalidHabitConfiguration(InvalidHabitConfigurationException ex) {
+
+		ApiError error = new ApiError(HttpStatus.BAD_REQUEST, LocalDateTime.now(), ex.getMessage());
+
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+	}
+
+	// Manejo de usuarios no autenticados o con el rol indebido
+	@ExceptionHandler(AccessDeniedException.class)
+	public ResponseEntity<ApiError> handleAccessDeniedCustom(AccessDeniedException ex) {
+
+		ApiError error = new ApiError(HttpStatus.FORBIDDEN, LocalDateTime.now(), ex.getMessage());
+
+		return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+	}
+
+	@ExceptionHandler(MethodArgumentNotValidException.class)
+	public ResponseEntity<ApiError> handleValidationExceptions(MethodArgumentNotValidException ex) {
+
+		List<ApiError.FieldErrorDetails> fieldErrors = ex.getBindingResult().getFieldErrors().stream()
+				.map(error -> new ApiError.FieldErrorDetails(error.getField(), error.getRejectedValue(),
+						error.getDefaultMessage()))
+				.toList();
+
+		ApiError apiError = new ApiError(HttpStatus.BAD_REQUEST, LocalDateTime.now(),
+				"Error de validación en los campos", fieldErrors);
+
+		return ResponseEntity.badRequest().body(apiError);
+	}
+
+	@ExceptionHandler(AuthenticationException.class)
+	public ResponseEntity<ApiError> handleAuthenticationException(AuthenticationException ex) {
+		ApiError error = new ApiError(HttpStatus.UNAUTHORIZED, // 401
+				LocalDateTime.now(), "Acceso no autorizado: " + ex.getMessage(), null // no hay campos específicos
+		);
+		return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
 	}
 
 }
