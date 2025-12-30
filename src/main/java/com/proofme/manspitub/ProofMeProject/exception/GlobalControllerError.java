@@ -244,4 +244,24 @@ public class GlobalControllerError {
 		return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
 	}
 
+	// Excepcion cuando una prueba es invalida.
+	@ExceptionHandler(InvalidProofException.class)
+	public ResponseEntity<ApiError> handleInvalidProof(InvalidProofException ex) {
+		ApiError error = new ApiError(HttpStatus.BAD_REQUEST, LocalDateTime.now(), ex.getMessage());
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+	}
+
+	// ❌ Recurso no encontrado (hábito, prueba, etc.)
+	@ExceptionHandler(ResourceNotFoundException.class)
+	public ResponseEntity<ApiError> handleResourceNotFound(ResourceNotFoundException ex) {
+		ApiError error = new ApiError(HttpStatus.NOT_FOUND, LocalDateTime.now(), ex.getMessage());
+		return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+	}
+
+	@ExceptionHandler(FileStorageException.class)
+	public ResponseEntity<ApiError> handleFileStorage(FileStorageException ex) {
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+				.body(new ApiError(HttpStatus.BAD_REQUEST, LocalDateTime.now(), ex.getMessage()));
+	}
+
 }

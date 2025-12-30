@@ -89,6 +89,9 @@ public class User implements UserDetails {
 
 	@OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
 	private UserScore userScore;
+	
+	@OneToMany(mappedBy = "createdBy", cascade = CascadeType.ALL, orphanRemoval = true)
+	private List<Proof> proofs;
 
 	@OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
 	private List<Habit> habits;
@@ -117,6 +120,7 @@ public class User implements UserDetails {
 		this.supporterAssignments = new ArrayList<SupporterAssignment>();
 		this.validatedProofs = new ArrayList<Proof>();
 		this.notifications = new ArrayList<Notification>();
+		this.proofs = new ArrayList<Proof>();
 	}
 
 	// --------------------
