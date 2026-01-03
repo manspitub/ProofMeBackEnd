@@ -33,7 +33,7 @@ public class HabitServiceImpl implements HabitService {
 		User creator = userRepository.findFirstByEmail(userEmail)
 				.orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado"));
 
-		// 1️⃣ Validación de recordatorios
+		// Validación de recordatorios
 		validateUser(creator);
 		validateReminders(dto);
 
@@ -49,7 +49,7 @@ public class HabitServiceImpl implements HabitService {
 
 		Habit saved = habitRepository.save(habit);
 
-		// 4️⃣ Mapear a DTO de respuesta
+		// s Mapear a DTO de respuesta
 		return new HabitResponseDto(saved.getName(), saved.getType(), saved.getFrequency(), saved.getRemindersEnabled(),
 				saved.getReminderTime(), creator.getName());
 	}

@@ -4,6 +4,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,8 +18,10 @@ import com.proofme.manspitub.ProofMeProject.dto.CreateTextProofDto;
 import com.proofme.manspitub.ProofMeProject.dto.ProofResponseDto;
 import com.proofme.manspitub.ProofMeProject.enums.ProofStatus;
 import com.proofme.manspitub.ProofMeProject.enums.ProofType;
+import com.proofme.manspitub.ProofMeProject.enums.Role;
 import com.proofme.manspitub.ProofMeProject.exception.InvalidProofException;
 import com.proofme.manspitub.ProofMeProject.exception.ResourceNotFoundException;
+import com.proofme.manspitub.ProofMeProject.exception.SupporterLimitExceededException;
 import com.proofme.manspitub.ProofMeProject.model.Habit;
 import com.proofme.manspitub.ProofMeProject.model.Proof;
 import com.proofme.manspitub.ProofMeProject.model.User;
@@ -27,6 +30,7 @@ import com.proofme.manspitub.ProofMeProject.repository.ProofRepository;
 import com.proofme.manspitub.ProofMeProject.repository.UserRepository;
 import com.proofme.manspitub.ProofMeProject.service.FileStorageService;
 import com.proofme.manspitub.ProofMeProject.service.ProofService;
+import com.proofme.manspitub.ProofMeProject.validation.EnumValidator;
 
 @Service
 @Primary
@@ -54,16 +58,18 @@ public class ProofServiceImpl implements ProofService {
 			throw new InvalidProofException("El archivo no puede estar vacío");
 		}
 
-		if (type != ProofType.PHOTO.toString() && type != ProofType.VIDEO.toString()) {
-			throw new InvalidProofException("Tipo de prueba no válido para archivo");
+		// Solo PHOTO o VIDEO admiten archivo
+		if (!type.equals(ProofType.PHOTO.toString()) && !type.equals(ProofType.VIDEO.toString())) {
+			throw new InvalidProofException("Solo PHOTO o VIDEO admiten archivos");
 		}
 
 		User user = getAuthenticatedUser(userEmail);
 		Habit habit = getHabitOwnedByUser(habitId, user);
 
-		String fileUrl = fileStorageService.store(file);
+		String fileUrl = fileStorageService.store(file, type);
 
 		Proof proof = new Proof();
+		proof.setCreatedBy(user);
 		proof.setHabit(habit);
 		proof.setType(ProofType.valueOf(type));
 		proof.setEvidenceUrl(fileUrl);
@@ -83,39 +89,83 @@ public class ProofServiceImpl implements ProofService {
 		Proof proof = new Proof();
 		proof.setHabit(habit);
 		proof.setType(ProofType.TEXT);
-		proof.setEvidenceUrl(dto.getText());
+		proof.setTextEvidence(dto.getText());
 		proof.setStatus(ProofStatus.PENDING);
+		proof.setCreatedBy(user);
 		proof.setScore(null);
 
 		return proofRepository.save(proof);
 	}
 
-	private String saveFile(MultipartFile file, Long habitId) {
-		try {
-			String filename = UUID.randomUUID() + "_" + file.getOriginalFilename();
-			Path uploadPath = Paths.get("uploads/proofs/habit-" + habitId);
+	@Override
+	public List<Proof> getMyProofs(String userEmail) {
 
-			Files.createDirectories(uploadPath);
-			Path filePath = uploadPath.resolve(filename);
+		User user = userRepository.findFirstByEmail(userEmail)
+				.orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado"));
 
-			Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
-
-			return filePath.toString();
-
-		} catch (Exception e) {
-			throw new RuntimeException("Error al guardar la prueba", e);
+		if (!Role.USER.equals(user.getRole())) {
+			throw new AccessDeniedException("Solo los usuarios pueden consultar sus pruebas");
 		}
+
+		List<Proof> proofs = proofRepository.findByHabit_User_EmailOrderByUploadDateDesc(userEmail);
+
+		if (proofs.isEmpty()) {
+			throw new ResourceNotFoundException("No tienes pruebas subidas todavía");
+		}
+
+		return proofs;
 	}
 
-	private void validateFile(MultipartFile file) {
-		if (file == null || file.isEmpty()) {
-			throw new InvalidProofException("Debes adjuntar una prueba válida");
+	@Override
+	public List<Proof> getPendingProofsToValidate(String supporterEmail) {
+
+		User supporter = userRepository.findFirstByEmail(supporterEmail)
+				.orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado"));
+
+		if (!Role.SUPPORTER.equals(supporter.getRole())) {
+			throw new AccessDeniedException("Solo los supporters pueden validar pruebas");
 		}
 
-		if (file.getSize() > 10 * 1024 * 1024) {
-			throw new InvalidProofException("El archivo no puede superar los 10MB");
-		}
+		List<Proof> proofs = proofRepository.findPendingProofsForSupporter(supporterEmail);
+
+		return proofs;
 	}
+
+//	@Override
+//	public Proof assignSupporter(Long proofId, String userEmail, String supporterEmail) {
+//
+//		Proof proof = proofRepository.findById(proofId)
+//				.orElseThrow(() -> new ResourceNotFoundException("Prueba no encontrada"));
+//
+//		// ️Comprobar que la prueba pertenece al usuario
+//		if (!proof.getHabit().getUser().getEmail().equals(userEmail)) {
+//			throw new AccessDeniedException("No puedes asignar supporter a una prueba que no es tuya");
+//		}
+//
+//		// Estado válido
+//		if (!ProofStatus.PENDING.equals(proof.getStatus())) {
+//			throw new IllegalStateException("Solo se pueden asignar supporters a pruebas pendientes");
+//		}
+//
+//		// Obtener supporter
+//		User supporter = userRepository.findFirstByEmail(supporterEmail)
+//				.orElseThrow(() -> new UsernameNotFoundException("Supporter no encontrado"));
+//
+//		if (!Role.SUPPORTER.equals(supporter.getRole())) {
+//			throw new AccessDeniedException("El usuario seleccionado no es supporter");
+//		}
+//
+//		// Límite de pruebas activas
+//		Long activeProofs = proofRepository.countByValidatedBy_EmailAndStatus(supporterEmail, ProofStatus.PENDING);
+//
+//		if (activeProofs >= 5) {
+//			throw new SupporterLimitExceededException("Este supporter ya tiene el máximo de 5 pruebas asignadas");
+//		}
+//
+//		// Asignar
+////		proof.setValidatedBy(supporter);
+//		return proofRepository.save(proof);
+//	}
 
 	private User getAuthenticatedUser(String email) {
 		return userRepository.findFirstByEmail(email)
@@ -140,7 +190,7 @@ public class ProofServiceImpl implements ProofService {
 		}
 
 		ProofResponseDto dto = new ProofResponseDto();
-
+		dto.setId(proof.getId());
 		dto.setUploadDate(proof.getUploadDate());
 		dto.setType(proof.getType().name());
 		dto.setStatus(proof.getStatus().name());
@@ -152,10 +202,11 @@ public class ProofServiceImpl implements ProofService {
 			dto.setHabitName(proof.getHabit().getName());
 		}
 
-		if (proof.getValidatedBy() != null) {
-			dto.setValidatedBy(proof.getValidatedBy().getEmail());
-		}
+//		if (proof.getValidatedBy() != null) {
+//			dto.setValidatedBy(proof.getValidatedBy().getEmail());
+//		}
 
 		return dto;
 	}
+
 }

@@ -4,6 +4,7 @@ import java.util.Date;
 
 public class ProofResponseDto {
 
+	private Long id;
 	private Long habitId;
 	private String habitName;
 	private String type;
@@ -18,9 +19,10 @@ public class ProofResponseDto {
 		super();
 	}
 
-	public ProofResponseDto(Long habitId, String habitName, String type, String status, String evidenceUrl,
+	public ProofResponseDto(Long id, Long habitId, String habitName, String type, String status, String evidenceUrl,
 			String textEvidence, Integer score, Date uploadDate, String validatedBy) {
 		super();
+		this.id = id;
 		this.habitId = habitId;
 		this.habitName = habitName;
 		this.type = type;
@@ -102,6 +104,14 @@ public class ProofResponseDto {
 
 	public void setValidatedBy(String validatedBy) {
 		this.validatedBy = validatedBy;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
 	}
 
 }

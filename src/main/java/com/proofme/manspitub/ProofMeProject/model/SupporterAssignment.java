@@ -19,9 +19,7 @@ import jakarta.validation.constraints.PastOrPresent;
 @Table(name = "AsignacionSupporter")
 @IdClass(SupporterAssignmentPK.class)
 public class SupporterAssignment {
-	
-	
-	
+
 	// --- Habit asociado ---
 	@Id
 	@NotNull(message = "El hábito asociado es obligatorio")
@@ -33,8 +31,8 @@ public class SupporterAssignment {
 	@Id
 	@NotNull(message = "El usuario asociado es obligatorio")
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
-	@JoinColumn(name = "usuario_id", nullable = false)
-	private User user;
+	@JoinColumn(name = "supporter_id", nullable = false)
+	private User supporter;
 
 	// --- Fecha de asignación ---
 	@NotNull(message = "La fecha de asignación es obligatoria")
@@ -46,20 +44,14 @@ public class SupporterAssignment {
 	// CONSTRUCTORES
 	// ------------------------
 
-	// Constructor vacío obligatorio para JPA
 	public SupporterAssignment() {
+		this.assignedAt = new Date();
 	}
 
-	// Constructor con parámetros
-	public SupporterAssignment(Habit habit, User user, Date assignedAt) {
-		this.habit = habit;
-		this.user = user;
-		this.assignedAt = assignedAt != null ? assignedAt : new Date();
-	}
+	
 
 	// -------- Getters & Setters --------
 
-	
 	public Habit getHabit() {
 		return habit;
 	}
@@ -68,12 +60,12 @@ public class SupporterAssignment {
 		this.habit = habit;
 	}
 
-	public User getUser() {
-		return user;
+	public User getSupporter() {
+		return supporter;
 	}
 
-	public void setUser(User user) {
-		this.user = user;
+	public void setUser(User supporter) {
+		this.supporter = supporter;
 	}
 
 	public Date getAssignedAt() {

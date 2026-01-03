@@ -20,10 +20,10 @@ public class EnumValidatorImpl implements ConstraintValidator<EnumValidator, Str
 	@Override
 	public boolean isValid(String value, ConstraintValidatorContext context) {
 		if (value == null)
-			return true; // Deja que @NotNull maneje nulls
+			return true;
 		boolean valid = acceptedValues.contains(value);
 		if (!valid) {
-			// Reemplazar placeholders en el mensaje
+
 			context.disableDefaultConstraintViolation();
 			context.buildConstraintViolationWithTemplate(
 					"Valor inválido para el campo. Valores permitidos: " + acceptedValues).addConstraintViolation();

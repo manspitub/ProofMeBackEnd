@@ -1,12 +1,11 @@
 package com.proofme.manspitub.ProofMeProject.exception;
 
 import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +21,7 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 
 import io.jsonwebtoken.MalformedJwtException;
@@ -112,12 +112,21 @@ public class GlobalControllerError {
 		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(apiError);
 	}
 
+	// Excepción lanzada cuando el cuerpo de la petición está vacío o mal formado
+	// (JSON incorrecto)
+	@ExceptionHandler(InvalidDataAccessApiUsageException.class)
+	public ResponseEntity<ApiError> handleInvalidDataAccessApiUsageException(InvalidDataAccessApiUsageException e) {
+		ApiError apiError = new ApiError(HttpStatus.BAD_REQUEST, LocalDateTime.now(),
+				"El cuerpo de la petición es obligatorio o está mal formado");
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(apiError);
+	}
+
 	// Excepción lanzada cuando el usuario no existe en la base de datos durante el
 	// login
 	@ExceptionHandler(UsernameNotFoundException.class)
 	public ResponseEntity<ApiError> handleUsernameNotFoundException(UsernameNotFoundException e) {
 		ApiError apiError = new ApiError(HttpStatus.FORBIDDEN, LocalDateTime.now(),
-				"El usuario no existe o no está registrado en el sistema");
+				e.getMessage());
 		return ResponseEntity.status(HttpStatus.FORBIDDEN).body(apiError);
 	}
 
@@ -258,10 +267,26 @@ public class GlobalControllerError {
 		return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
 	}
 
+	// Manejamos excepciones relacionadas con subida de archivos
 	@ExceptionHandler(FileStorageException.class)
 	public ResponseEntity<ApiError> handleFileStorage(FileStorageException ex) {
 		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
 				.body(new ApiError(HttpStatus.BAD_REQUEST, LocalDateTime.now(), ex.getMessage()));
+	}
+
+	@ExceptionHandler(SupporterLimitExceededException.class)
+	public ResponseEntity<ApiError> handleSupporterLimit(SupporterLimitExceededException ex) {
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+				.body(new ApiError(HttpStatus.BAD_REQUEST, LocalDateTime.now(), ex.getMessage()));
+	}
+
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<ApiError> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException ex) {
+
+		ApiError error = new ApiError(HttpStatus.CONTENT_TOO_LARGE, LocalDateTime.now(),
+				"El archivo supera el tamaño máximo permitido (10MB)");
+
+		return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(error);
 	}
 
 }

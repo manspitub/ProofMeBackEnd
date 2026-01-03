@@ -18,48 +18,49 @@ import com.proofme.manspitub.ProofMeProject.service.FileStorageService;
 @Primary
 public class LocalFileStorageService implements FileStorageService {
 
-    private static final long MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB
+	private static final long MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
-    @Value("${proofme.upload.dir}")
-    private String uploadDir;
+	@Value("${proofme.upload.dir}")
+	private String uploadDir;
 
-    @Override
-    public String store(MultipartFile file) {
+	@Override
+	public String store(MultipartFile file, String type) {
 
-        if (file == null) {
-            throw new FileStorageException("No se ha enviado ningún archivo");
-        }
+		if (file == null) {
+			throw new FileStorageException("No se ha enviado ningún archivo");
+		}
 
-        if (file.isEmpty()) {
-            throw new FileStorageException("El archivo está vacío");
-        }
+		if (file.isEmpty()) {
+			throw new FileStorageException("El archivo está vacío");
+		}
 
-        if (file.getSize() > MAX_FILE_SIZE) {
-            throw new FileStorageException("El archivo supera el tamaño máximo permitido (2MB)");
-        }
+		if (file.getSize() > MAX_FILE_SIZE) {
+			throw new FileStorageException("El archivo supera el tamaño máximo permitido (10MB)");
+		}
 
-        try {
-            String originalName = file.getOriginalFilename();
-            String extension = getExtension(originalName);
-            String filename = UUID.randomUUID() + extension;
+		try {
+			String originalName = file.getOriginalFilename();
+			String extension = getExtension(originalName);
 
-            Path uploadPath = Paths.get(uploadDir).toAbsolutePath().normalize();
-            Files.createDirectories(uploadPath);
+			String filename = UUID.randomUUID() + extension;
 
-            Path targetPath = uploadPath.resolve(filename);
-            Files.copy(file.getInputStream(), targetPath);
+			Path uploadPath = Paths.get(uploadDir).toAbsolutePath().normalize();
+			Files.createDirectories(uploadPath);
 
-            return "/uploads/" + filename;
+			Path targetPath = uploadPath.resolve(filename);
+			Files.copy(file.getInputStream(), targetPath);
 
-        } catch (IOException e) {
-            throw new FileStorageException("Error al almacenar el archivo");
-        }
-    }
+			return "/uploads/" + filename;
 
-    private String getExtension(String filename) {
-        if (filename == null || !filename.contains(".")) {
-            return "";
-        }
-        return filename.substring(filename.lastIndexOf("."));
-    }
+		} catch (IOException e) {
+			throw new FileStorageException("Error al almacenar el archivo");
+		}
+	}
+
+	private String getExtension(String filename) {
+		if (filename == null || !filename.contains(".")) {
+			return "";
+		}
+		return filename.substring(filename.lastIndexOf("."));
+	}
 }

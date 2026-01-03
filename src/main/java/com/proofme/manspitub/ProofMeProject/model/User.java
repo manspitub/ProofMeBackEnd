@@ -97,12 +97,9 @@ public class User implements UserDetails {
 	private List<Habit> habits;
 
 	// Assignments como supporter
-	@OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+	@OneToMany(mappedBy = "supporter", cascade = CascadeType.ALL, orphanRemoval = true)
 	private List<SupporterAssignment> supporterAssignments;
 
-	// Pruebas validadas
-	@OneToMany(mappedBy = "validatedBy", cascade = CascadeType.ALL, orphanRemoval = true)
-	private List<Proof> validatedProofs;
 
 	// Lista de notificaciones
 	@OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -118,7 +115,6 @@ public class User implements UserDetails {
 		this.role = Role.USER;
 		this.habits = new ArrayList<Habit>();
 		this.supporterAssignments = new ArrayList<SupporterAssignment>();
-		this.validatedProofs = new ArrayList<Proof>();
 		this.notifications = new ArrayList<Notification>();
 		this.proofs = new ArrayList<Proof>();
 	}
@@ -206,13 +202,6 @@ public class User implements UserDetails {
 		this.supporterAssignments = supporterAssignments;
 	}
 
-	public List<Proof> getValidatedProofs() {
-		return validatedProofs;
-	}
-
-	public void setValidatedProofs(List<Proof> validatedProofs) {
-		this.validatedProofs = validatedProofs;
-	}
 
 	public List<Notification> getNotifications() {
 		return notifications;

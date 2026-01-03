@@ -9,7 +9,7 @@ public class SupporterAssignmentPK implements Serializable{
 	private static final long serialVersionUID = 1L;
 	
 	private Long habit; 
-	private Long user;
+	private Long supporter;
 	
 	
 	public SupporterAssignmentPK() {
@@ -20,7 +20,7 @@ public class SupporterAssignmentPK implements Serializable{
 	public SupporterAssignmentPK(Long habit, Long user) {
 		super();
 		this.habit = habit;
-		this.user = user;
+		this.supporter = user;
 	}
 	
 
@@ -36,18 +36,18 @@ public class SupporterAssignmentPK implements Serializable{
 
 
 	public Long getUser() {
-		return user;
+		return supporter;
 	}
 
 
 	public void setUser(Long user) {
-		this.user = user;
+		this.supporter = user;
 	}
 
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(habit, user);
+		return Objects.hash(habit, supporter);
 	}
 
 
@@ -60,7 +60,7 @@ public class SupporterAssignmentPK implements Serializable{
 		if (getClass() != obj.getClass())
 			return false;
 		SupporterAssignmentPK other = (SupporterAssignmentPK) obj;
-		return Objects.equals(habit, other.habit) && Objects.equals(user, other.user);
+		return Objects.equals(habit, other.habit) && Objects.equals(supporter, other.supporter);
 	}
 	
 	

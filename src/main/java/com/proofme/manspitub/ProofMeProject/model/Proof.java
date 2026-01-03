@@ -4,6 +4,7 @@ import java.util.Date;
 
 import com.proofme.manspitub.ProofMeProject.enums.ProofStatus;
 import com.proofme.manspitub.ProofMeProject.enums.ProofType;
+import com.proofme.manspitub.ProofMeProject.validation.EnumValidator;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -48,13 +49,11 @@ public class Proof {
 	private ProofType type;
 
 	// --- Archivo de evidencia ---
-
 	@Size(min = 5, max = 500, message = "La URL debe tener entre 5 y 500 caracteres")
-	@Pattern(regexp = "^(https?://).+", message = "La evidencia debe ser una URL válida que comience con http:// o https://")
 	@Column(nullable = true, length = 500, name = "url")
 	private String evidenceUrl;
 
-	@Size(max = 1000, min = 5, message = "El texto solo ")
+	@Size(max = 1000, min = 5, message = "El texto debe tener entre 5 y 1000 caracteres")
 	@Column(name = "texto")
 	private String textEvidence;
 
@@ -74,15 +73,11 @@ public class Proof {
 	@Max(value = 100, message = "La puntuación máxima es 100")
 	@Column(name = "puntuacion")
 	private Integer score;
-	
+
 	// -- Usuario que manda la prueba
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "usuario_id", nullable = false)
 	private User createdBy;
-
-	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "supporter_id") 
-	private User validatedBy; // solo el supporter asignado puede validar
 
 	public Proof() {
 	}
@@ -156,14 +151,6 @@ public class Proof {
 		this.score = score;
 	}
 
-	public User getValidatedBy() {
-		return validatedBy;
-	}
-
-	public void setValidatedBy(User validatedBy) {
-		this.validatedBy = validatedBy;
-	}
-
 	public String getTextEvidence() {
 		return textEvidence;
 	}
@@ -183,7 +170,5 @@ public class Proof {
 	public void setUploadDate(Date uploadDate) {
 		this.uploadDate = uploadDate;
 	}
-	
-	
 
 }
